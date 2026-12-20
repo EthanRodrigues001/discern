@@ -100,4 +100,12 @@ test("tracker sends pageviews on load and route change, with engagement", async 
   assert.equal(sent[0].source, "news");
   assert.equal(sent[0].visitor, sent[2].visitor);
   assert.equal(sent[0].session, sent[2].session);
+
+  location.search = "?utm_source=linkedin";
+  context.history.pushState(null, "", "/from-linkedin");
+  location.search = "";
+  context.history.pushState(null, "", "/after");
+  const [linked, after] = sent.filter((e) => e.type === "pageview").slice(-2);
+  assert.notEqual(linked.session, sent[2].session);
+  assert.equal(after.session, linked.session);
 });

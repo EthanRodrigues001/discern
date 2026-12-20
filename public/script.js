@@ -16,18 +16,20 @@
       return v;
     } catch (e) {}
   }
-  function session() {
+  // A different utm_source starts a new session, so the campaign gets credit.
+  function session(source) {
     try {
       var s = (sessionStorage.getItem("discern_s") || "").split("|");
-      var v = s[0] && Date.now() - s[1] < IDLE ? s[0] : id();
-      sessionStorage.setItem("discern_s", v + "|" + Date.now());
+      var src = source ? encodeURIComponent(source) : "";
+      var v = s[0] && Date.now() - s[1] < IDLE && (!src || src === s[2]) ? s[0] : id();
+      sessionStorage.setItem("discern_s", v + "|" + Date.now() + "|" + (src || (v === s[0] ? s[2] || "" : "")));
       return v;
     } catch (e) {}
   }
   function send(data) {
     data.site = site;
     data.visitor = visitor();
-    data.session = session();
+    data.session = session(data.source);
     var body = JSON.stringify(data);
     // text/plain keeps this a simple request: no CORS preflight.
     if (!(navigator.sendBeacon && navigator.sendBeacon(endpoint, body))) {
