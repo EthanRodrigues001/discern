@@ -1,6 +1,6 @@
 # Plan: open-source, cookieless web analytics
 
-Status: phase 1 built and tested locally, not deployed. License AGPL-3.0, hosted on Vercel with Neon, stored random visitor ID.
+Status: phase 1 deployed at https://discern-mu.vercel.app. License AGPL-3.0, hosted on Vercel with Neon, stored random visitor ID.
 
 ## Goal
 An open-source alternative to Talvess that anyone can self-host, with a paid hosted version later. Own code, name and design.
