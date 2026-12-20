@@ -10,6 +10,11 @@ Open-source, cookieless website analytics.
 4. Route changes in single-page apps are tracked automatically.
 5. With a Content-Security-Policy, allow the Discern origin in script-src and connect-src.
 
+## Custom events and realtime
+- Add data-discern-event="resume_download" to a clickable element, or call window.discern?.("resume_download") in JavaScript. Use a name of 1–100 characters and avoid personal data.
+- The Events card shows counts for the selected date range.
+- Realtime shows visitors active in the last five minutes and their latest pages. Visible tracked pages send heartbeats automatically.
+
 ## Notes
 - Events from any origin other than the registered one are rejected. www and non-www are different origins.
 - The tracker stores a random visitor ID in localStorage and a session ID in sessionStorage. No cookies.

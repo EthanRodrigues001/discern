@@ -2,7 +2,9 @@
 
 Open-source, cookieless website analytics. Next.js, shadcn/ui, and Postgres. See [PLAN.md](PLAN.md) for what comes next.
 
-**Works now:** add websites, one-script tracker, pageviews, visitors, sessions, engaged time, bounce rate, date ranges
+**Works now:** add websites, one-script tracker, pageviews, visitors, sessions, engaged time, bounce rate, date ranges, custom event counts, and realtime visitors by page.
+
+Track a custom event with `data-discern-event="resume_download"` on a clickable element or call `window.discern?.("resume_download")` in JavaScript.
 with comparison, pages, sources, channels (including AI assistants), campaigns, locations, devices, agent setup prompt.
 
 ## Run locally

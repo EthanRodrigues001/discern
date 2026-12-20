@@ -4,11 +4,36 @@ export type Query = (sql: string, params?: unknown[]) => Promise<{ rows: any[] }
 
 const WHERE = "site_id = $1 and ts >= $2 and ts < $3";
 
+export async function ownedSite(query: Query, siteId: string, userId: string) {
+  const { rows } = await query("select name, origin from site where id = $1 and user_id = $2", [siteId, userId]);
+  return rows[0];
+}
+
+export async function realtime(query: Query, siteId: string) {
+  const { rows } = await query(
+    `with activity as (
+       select visitor_id, path, ts as seen, id from event
+       where site_id = $1 and ts >= now() - interval '5 minutes' and visitor_id is not null
+       union all
+       select visitor_id, path, last_seen, null from visitor_presence
+       where site_id = $1 and last_seen >= now() - interval '5 minutes'
+     ), latest as (
+       select distinct on (visitor_id) path from activity order by visitor_id, seen desc, id desc nulls last
+     )
+     select path, count(*) as n from latest group by path order by n desc, path`,
+    [siteId],
+  );
+  const pages = rows.map((r) => ({ path: String(r.path), n: Number(r.n) }));
+  return { visitors: pages.reduce((sum, page) => sum + page.n, 0), pages };
+}
+
+export type Realtime = Awaited<ReturnType<typeof realtime>>;
+
 export async function totals(query: Query, siteId: string, from: Date, to: Date) {
   const { rows } = await query(
     `with s as (
        select count(*) filter (where type = 'pageview') as pv, coalesce(sum(engaged_ms), 0) as ms
-       from event where ${WHERE} and session_id is not null group by session_id
+       from event where ${WHERE} and type in ('pageview', 'engagement') and session_id is not null group by session_id
      )
      select
        (select count(*) from event where ${WHERE} and type = 'pageview') as pageviews,
@@ -53,12 +78,13 @@ export const DIMENSIONS = {
   devices: ["Devices", "device"],
   browsers: ["Browsers", "browser"],
   os: ["Operating systems", "os"],
+  events: ["Events", "name"],
 } as const;
 
-/** Pages count pageviews; everything else counts session entries (the first pageview of a session). */
+/** Pages and custom events count their own rows. Other dimensions count session entries. */
 export async function breakdown(query: Query, siteId: string, from: Date, to: Date, dim: keyof typeof DIMENSIONS) {
-  const rowsFrom = dim === "pages"
-    ? `event where ${WHERE} and type = 'pageview'`
+  const rowsFrom = dim === "pages" || dim === "events"
+    ? `event where ${WHERE} and type = '${dim === "pages" ? "pageview" : "event"}'`
     : `(select distinct on (coalesce(session_id, id::text)) * from event
         where ${WHERE} and type = 'pageview' order by coalesce(session_id, id::text), ts, id) e`;
   const { rows } = await query(

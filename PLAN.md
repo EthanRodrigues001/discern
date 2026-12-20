@@ -16,7 +16,8 @@ From its public home, docs, pricing, sitemap and changelog pages. The live demo 
 | Breakdowns | Pages, referrers, channels, UTM campaigns, devices, countries/regions/cities | 1 |
 | Dashboard | All-sites view, light/dark theme, public demo | 1 (demo 2) |
 | AI referrals | ChatGPT, Claude, Perplexity, Gemini as their own channel | 1 |
-| Realtime | Current visitors | 2 |
+| Realtime | Visitors active in the last five minutes and their latest pages | 2 (implemented) |
+| Custom events | Named event counts by date range | 2 (implemented) |
 | Export and API | CSV export; read-only Stats API (counts, pageviews, visitors, sessions, traffic, signups, revenue) with keys and rate limits | 2 |
 | AI apps | MCP keys, agent setup prompts, integration skills | 1-2 |
 | Visitors | Latest 100 anonymous visitors, journey per visitor | 3 |
@@ -37,7 +38,7 @@ From its public home, docs, pricing, sitemap and changelog pages. The live demo 
 - No Vercel-only services, so a Docker setup stays possible.
 
 ## Data flow
-`script.js` -> `POST /api/events` -> validate, check origin, rate limit, drop bots, read country from Vercel headers, parse device -> one row in `events`. The IP is never stored.
+`script.js` sends pageviews, engagement and named events to `POST /api/events`. Ingestion validates the request, checks the origin, applies a rate limit, drops bots and stores allowed activity in `event`. Visible tabs also send a heartbeat every two minutes. It refreshes one temporary row per site and visitor and clears expired presence during traffic. Visible dashboards poll their authenticated realtime endpoint every 30 seconds. Heartbeats and polling can keep Neon awake while tabs stay open. The IP is never stored.
 
 A daily cron deletes events past retention. Summary tables come later.
 
@@ -61,6 +62,6 @@ A daily cron deletes events past retention. Summary tables come later.
 
 ## Phases
 1. Sign in, add site, tracker, core metrics, breakdowns, AI channel, install checker, agent setup.
-2. Realtime, custom events, CSV, Stats API, MCP server, share links.
+2. Realtime and custom events (implemented). CSV, Stats API, MCP server and share links remain.
 3. Web Vitals, deploy markers, visitors, signups, funnels.
 4. Revenue, imports, crawlers, billing and hosted cloud.

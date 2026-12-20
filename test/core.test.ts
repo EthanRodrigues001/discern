@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
@@ -7,9 +8,29 @@ import { channel } from "../lib/classify.ts";
 import { ingest } from "../lib/ingest.ts";
 import { toOrigin } from "../lib/origin.ts";
 import { parseRange } from "../lib/range.ts";
-import { breakdown, series, totals, type Query } from "../lib/stats.ts";
+import { breakdown, ownedSite, realtime, series, totals, type Query } from "../lib/stats.ts";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/130.0 Safari/537.36";
+
+test("schema upgrades a populated pre-events database and can be applied twice", async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  // Pin the pre-upgrade HEAD so the test also works after the upgrade is committed.
+  const oldSchema = execFileSync("git", ["show", "b3b8f49de045bdc89832903a7c0a5b0d3f88e660:db/schema.sql"], { encoding: "utf8" });
+  const schema = await readFile(new URL("../db/schema.sql", import.meta.url), "utf8");
+  await db.exec('create table "user" (id text primary key)');
+  await db.exec(oldSchema);
+  await db.exec(`insert into "user" values ('u'); insert into site values ('s', 'u', 'a', 'https://a.test');
+    insert into event (site_id, type, path, engaged_ms) values ('s', 'engagement', '/existing', 1234)`);
+  await db.exec(schema);
+  await db.exec(schema);
+  await db.exec("insert into event (site_id, type, path, name) values ('s', 'event', '/new', 'download')");
+  assert.deepEqual((await db.query("select type, path, engaged_ms, name from event order by id")).rows, [
+    { type: "engagement", path: "/existing", engaged_ms: 1234, name: null },
+    { type: "event", path: "/new", engaged_ms: null, name: "download" },
+  ]);
+  await assert.rejects(db.exec("insert into event (site_id, type, path) values ('s', 'invalid', '/')"), /event_type_allowed/);
+});
 
 test("channels, origins and ranges", () => {
   assert.equal(channel("chatgpt.com", null, null), "AI");
@@ -48,6 +69,15 @@ test("events are validated, stored and reported", async () => {
   assert.equal(await post({ ...view, path: "x" }), 400);
   assert.equal(await ingest(query, "not json", headers), 400);
 
+  const event = { ...view, type: "event", name: " download ", ms: 99999 };
+  assert.equal(await post({ ...event, path: "/download" }), 202);
+  assert.equal(await post({ ...event, visitor: "v3", session: "three", path: "/download" }), 202);
+  for (const name of [undefined, 42, " ", "x".repeat(101), "bad\u0000name"]) {
+    assert.equal(await post({ ...event, name }), 400);
+  }
+  assert.equal(await post(event, new Headers({ origin: "https://evil.test", "user-agent": UA })), 403);
+  assert.equal(await post(event, new Headers({ origin: "https://a.test", "user-agent": "Googlebot" })), 202);
+
   const from = new Date(Date.now() - 3_600_000);
   const to = new Date(Date.now() + 60_000);
   assert.deepEqual(await totals(query, "s", from, to), {
@@ -58,21 +88,55 @@ test("events are validated, stored and reported", async () => {
   assert.deepEqual(await breakdown(query, "s", from, to, "pages"),
     [{ label: "/", n: 2 }, { label: "/pricing", n: 1 }]);
   assert.deepEqual(await breakdown(query, "s", from, to, "countries"), [{ label: "IN", n: 2 }]);
+  assert.deepEqual(await breakdown(query, "s", from, to, "events"), [{ label: "download", n: 2 }]);
   assert.equal((await series(query, "s", from, to, "hour")).reduce((a, p) => a + p.n, 0), 3);
+
+  assert.equal((await ownedSite(query, "s", "u")).name, "a");
+  assert.equal(await ownedSite(query, "s", "other"), undefined);
+  await db.exec("update event set ts = now() - interval '6 minutes' where visitor_id = 'v2'");
+  await db.exec("insert into visitor_presence values ('s', 'expired', '/old', now() - interval '6 minutes')");
+  const heartbeat = { type: "heartbeat", visitor: "v2", path: "/reading" };
+  assert.equal(await post(heartbeat), 202);
+  assert.equal(await post(heartbeat), 202);
+  assert.deepEqual((await db.query("select visitor_id, path from visitor_presence")).rows, [
+    { visitor_id: "v2", path: "/reading" },
+  ]);
+  assert.deepEqual(await realtime(query, "s"), {
+    visitors: 3, pages: [{ path: "/download", n: 2 }, { path: "/reading", n: 1 }],
+  });
+  assert.deepEqual(await realtime(query, "other"), { visitors: 0, pages: [] });
+  assert.equal((await db.query<{ n: number }>("select count(*)::int as n from event")).rows[0].n, 6);
+  await db.exec("update visitor_presence set last_seen = now() - interval '6 minutes'");
+  assert.equal((await realtime(query, "s")).visitors, 2);
+
+  await db.exec("insert into event (site_id, type, path) select 's', 'pageview', '/' from generate_series(1, 600)");
+  assert.equal(await post({ ...event, name: "rate_limited" }), 202);
+  assert.deepEqual(await breakdown(query, "s", from, to, "events"), [{ label: "download", n: 2 }]);
+  await db.exec("insert into visitor_presence (site_id, visitor_id, path) select 's', 'fake' || g, '/' from generate_series(1, 1000) g");
+  assert.equal(await post({ type: "heartbeat", visitor: "late", path: "/" }), 202);
+  assert.equal((await query("select 1 from visitor_presence where visitor_id = 'late'")).rows.length, 0);
   await db.close();
 });
 
 test("tracker sends pageviews on load and route change, with engagement", async () => {
   const sent: any[] = [];
-  const listeners: Record<string, () => void> = {};
+  const listeners: Record<string, (...args: any[]) => void> = {};
   const store = () => {
     const m = new Map<string, string>();
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
   };
   let clock = 1000;
+  let heartbeat = () => {};
+  class Element {
+    closest(selector: string) {
+      return selector === "[data-discern-event]" ? { getAttribute: () => "click_event" } : null;
+    }
+  }
   const location = { pathname: "/", search: "?utm_source=news", hostname: "a.test" };
   const context = {
-    location, URL, URLSearchParams, JSON, Math,
+    location, URL, URLSearchParams, JSON, Math, Element,
+    window: {} as { discern?: (name: string) => void },
+    setInterval: (fn: () => void) => { heartbeat = fn; },
     Date: { now: () => clock },
     localStorage: store(),
     sessionStorage: store(),
@@ -82,7 +146,7 @@ test("tracker sends pageviews on load and route change, with engagement", async 
     document: {
       referrer: "https://claude.ai/chat",
       visibilityState: "visible",
-      addEventListener() {},
+      addEventListener: (name: string, fn: (...args: any[]) => void) => void (listeners[name] = fn),
       currentScript: { src: "https://d.test/script.js", getAttribute: () => "s" },
     },
   };
@@ -112,4 +176,25 @@ test("tracker sends pageviews on load and route change, with engagement", async 
   location.search = "?utm_source=linkedin&utm_campaign=job-hunt";
   context.history.pushState(null, "", "/campaign");
   assert.notEqual(sent.at(-1).session, linked.session);
+  const campaignSession = sent.at(-1).session;
+  context.window.discern?.("download");
+  listeners.click({ target: new Element() });
+  heartbeat();
+  clock += 1500;
+  context.document.visibilityState = "hidden";
+  listeners.visibilitychange();
+  heartbeat();
+  assert.deepEqual(sent.slice(-4).map((e) => [e.type, e.name, e.session, e.ms]), [
+    ["event", "download", campaignSession, undefined],
+    ["event", "click_event", campaignSession, undefined],
+    ["heartbeat", undefined, undefined, undefined],
+    ["engagement", undefined, campaignSession, 1500],
+  ]);
+
+  clock += 29 * 60_000;
+  context.window.discern?.("keep_session");
+  clock += 2 * 60_000;
+  location.search = "";
+  context.history.pushState(null, "", "/later");
+  assert.equal(sent.at(-1).session, campaignSession);
 });

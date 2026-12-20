@@ -29,7 +29,11 @@
   function send(data) {
     data.site = site;
     data.visitor = visitor();
-    data.session = session([data.source, data.medium, data.campaign].join(" ").trim());
+    if (data.type === "heartbeat") {
+      if (!data.visitor) return;
+    } else {
+      data.session = session([data.source, data.medium, data.campaign].join(" ").trim());
+    }
     var body = JSON.stringify(data);
     // text/plain keeps this a simple request: no CORS preflight.
     if (!(navigator.sendBeacon && navigator.sendBeacon(endpoint, body))) {
@@ -39,6 +43,20 @@
 
   var path;
   var since = 0;
+  window.discern = function (name) {
+    if (typeof name !== "string") return;
+    name = name.trim();
+    if (name && name.length <= 100) send({ type: "event", path: location.pathname, name: name });
+  };
+  document.addEventListener("click", function (e) {
+    var element = e.target instanceof Element && e.target.closest("[data-discern-event]");
+    if (element) window.discern(element.getAttribute("data-discern-event"));
+  }, true);
+
+  function heartbeat() {
+    if (document.visibilityState === "visible") send({ type: "heartbeat", path: location.pathname });
+  }
+
   function flush() {
     var ms = since ? Date.now() - since : 0;
     since = 0;
@@ -76,11 +94,18 @@
   addEventListener("popstate", view);
   addEventListener("pagehide", flush);
   addEventListener("pageshow", function (e) {
-    if (e.persisted && !since) since = Date.now();
+    if (e.persisted && !since && document.visibilityState === "visible") {
+      since = Date.now();
+      heartbeat();
+    }
   });
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") flush();
-    else since = Date.now();
+    else if (!since) {
+      since = Date.now();
+      heartbeat();
+    }
   });
   view();
+  setInterval(heartbeat, 120000);
 })();

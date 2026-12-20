@@ -11,5 +11,7 @@ export const agentPrompt = (app: string, siteId: string, origin: string) => `Add
 3. Route changes are tracked automatically. Do not add manual pageview calls.
 4. If there is a Content-Security-Policy, add ${app} to script-src and connect-src.
 5. If there is a privacy notice, mention that the site stores a random visitor ID in local storage and a session ID in session storage.
+6. For custom events the user requests, add data-discern-event="resume_download" to a clickable element or call window.discern?.("resume_download") in JavaScript. Use a name of 1–100 characters and avoid personal data. Counts appear in the Events card for the selected range.
+7. Realtime visitors and their current pages appear automatically on the dashboard. The tracker sends a heartbeat while the page is visible.
 
 Show me the diff. After I deploy, I will open ${origin} and check that Discern shows the visit.`;

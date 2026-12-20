@@ -12,10 +12,11 @@ import { requireUser } from "../../../lib/auth.ts";
 import { pool } from "../../../lib/db.ts";
 import { agentPrompt, snippet } from "../../../lib/prompt.ts";
 import { parseRange } from "../../../lib/range.ts";
-import { breakdown, DIMENSIONS, series, totals, type Query } from "../../../lib/stats.ts";
+import { breakdown, DIMENSIONS, ownedSite, series, totals, type Query } from "../../../lib/stats.ts";
 import { deleteSite } from "../actions.ts";
 import { Chart } from "./chart.tsx";
 import { Copy } from "./copy.tsx";
+import { RealtimeCard } from "./realtime.tsx";
 
 type Search = { range?: string; from?: string; to?: string; compare?: string };
 
@@ -41,7 +42,7 @@ export default async function Site({ params, searchParams }: {
   const query: Query = (sql, p) => pool.query(sql, p);
 
   // Ownership check: never read a site by id alone.
-  const site = (await query("select * from site where id = $1 and user_id = $2", [id, user.id])).rows[0];
+  const site = await ownedSite(query, id, user.id);
   if (!site) notFound();
 
   const last = (await query("select max(ts) as ts from event where site_id = $1", [id])).rows[0].ts as Date | null;
@@ -108,6 +109,8 @@ export default async function Site({ params, searchParams }: {
           </CollapsibleContent>
         </Card>
       </Collapsible>
+
+      <RealtimeCard key={id} siteId={id} />
 
       <Card>
         <CardHeader>
@@ -183,8 +186,8 @@ export default async function Site({ params, searchParams }: {
                 <Table aria-label={DIMENSIONS[n][0]}>
                   <TableHeader>
                     <TableRow>
-                      <TableHead scope="col">{DIMENSIONS[n][0]}</TableHead>
-                      <TableHead scope="col" className="text-right">{n === "pages" ? "Pageviews" : "Sessions"}</TableHead>
+                      <TableHead scope="col">{n === "events" ? "Name" : DIMENSIONS[n][0]}</TableHead>
+                      <TableHead scope="col" className="text-right">{n === "events" ? "Count" : n === "pages" ? "Pageviews" : "Sessions"}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
