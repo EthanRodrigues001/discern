@@ -16,6 +16,8 @@ test("channels, origins and ranges", () => {
   assert.equal(channel("gemini.google.com", null, null), "AI");
   assert.equal(channel("www.google.co.in", null, null), "Search");
   assert.equal(channel("notgoogle.example", null, null), "Referral");
+  assert.equal(channel(null, "LinkedIn", null), "Social");
+  assert.equal(channel(null, "news", null), "Referral");
   assert.equal(channel(null, null, null), "Direct / unknown");
   assert.equal(toOrigin("Example.com/path"), "https://example.com");
   assert.equal(toOrigin("javascript://alert(1)"), null);
