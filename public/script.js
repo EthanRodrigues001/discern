@@ -16,7 +16,7 @@
       return v;
     } catch (e) {}
   }
-  // A different utm_source starts a new session, so the campaign gets credit.
+  // Different utm tags start a new session, so the campaign gets credit.
   function session(source) {
     try {
       var s = (sessionStorage.getItem("discern_s") || "").split("|");
@@ -29,7 +29,7 @@
   function send(data) {
     data.site = site;
     data.visitor = visitor();
-    data.session = session(data.source);
+    data.session = session([data.source, data.medium, data.campaign].join(" ").trim());
     var body = JSON.stringify(data);
     // text/plain keeps this a simple request: no CORS preflight.
     if (!(navigator.sendBeacon && navigator.sendBeacon(endpoint, body))) {

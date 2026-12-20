@@ -108,4 +108,8 @@ test("tracker sends pageviews on load and route change, with engagement", async 
   const [linked, after] = sent.filter((e) => e.type === "pageview").slice(-2);
   assert.notEqual(linked.session, sent[2].session);
   assert.equal(after.session, linked.session);
+
+  location.search = "?utm_source=linkedin&utm_campaign=job-hunt";
+  context.history.pushState(null, "", "/campaign");
+  assert.notEqual(sent.at(-1).session, linked.session);
 });
