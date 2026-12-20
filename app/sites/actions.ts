@@ -6,6 +6,13 @@ import { requireUser } from "../../lib/auth.ts";
 import { pool } from "../../lib/db.ts";
 import { toOrigin } from "../../lib/origin.ts";
 
+export async function deleteSite(form: FormData) {
+  const user = await requireUser();
+  // user_id in the WHERE is the ownership check; events go with the site (on delete cascade).
+  await pool.query("delete from site where id = $1 and user_id = $2", [String(form.get("id")), user.id]);
+  redirect("/sites");
+}
+
 export async function addSite(form: FormData) {
   const user = await requireUser();
   const origin = toOrigin(String(form.get("url") ?? ""));

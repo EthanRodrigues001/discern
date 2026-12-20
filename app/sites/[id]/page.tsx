@@ -13,12 +13,16 @@ import { pool } from "../../../lib/db.ts";
 import { agentPrompt, snippet } from "../../../lib/prompt.ts";
 import { parseRange } from "../../../lib/range.ts";
 import { breakdown, DIMENSIONS, series, totals, type Query } from "../../../lib/stats.ts";
+import { deleteSite } from "../actions.ts";
 import { Chart } from "./chart.tsx";
 import { Copy } from "./copy.tsx";
 
 type Search = { range?: string; from?: string; to?: string; compare?: string };
 
 const RANGES = { "24h": "24 hours", "7d": "7 days", "30d": "30 days", "90d": "90 days" };
+
+const countries = new Intl.DisplayNames(["en"], { type: "region" });
+const countryName = (code: string) => (/^[A-Z]{2}$/.test(code) ? countries.of(code) ?? code : code);
 
 const duration = (ms: number) => {
   const s = Math.round(ms / 1000);
@@ -186,7 +190,7 @@ export default async function Site({ params, searchParams }: {
                   <TableBody>
                     {tables[i].map((row) => (
                       <TableRow key={row.label}>
-                        <TableCell className="whitespace-normal wrap-anywhere">{row.label}</TableCell>
+                        <TableCell className="whitespace-normal wrap-anywhere">{n === "countries" ? countryName(row.label) : row.label}</TableCell>
                         <TableCell className="text-right tabular-nums">{row.n}</TableCell>
                       </TableRow>
                     ))}
@@ -201,6 +205,17 @@ export default async function Site({ params, searchParams }: {
           </Card>
         ))}
       </div>
+
+      <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">Delete website</summary>
+        <form action={deleteSite} className="mt-3 flex flex-col items-start gap-3">
+          <input type="hidden" name="id" value={id} />
+          <label className="flex items-center gap-2 wrap-anywhere">
+            <input type="checkbox" required /> Permanently delete {site.name} and all its data
+          </label>
+          <Button type="submit" variant="destructive">Delete website</Button>
+        </form>
+      </details>
     </div>
   );
 }
