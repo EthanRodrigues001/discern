@@ -2,6 +2,11 @@
 
 import { createAuthClient } from "better-auth/react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 
 const client = createAuthClient();
 const NAMES: Record<string, string> = { github: "GitHub", google: "Google" };
@@ -23,23 +28,40 @@ export function LoginForm({ providers, passwordLogin }: { providers: string[]; p
   }
 
   return (
-    <>
-      <p>
-        {providers.map((p) => (
-          <button key={p} onClick={() => client.signIn.social({ provider: p, callbackURL: "/sites" })}>
-            Continue with {NAMES[p]}
-          </button>
-        ))}
-      </p>
+    <div className="flex flex-col gap-5">
+      {providers.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {providers.map((p) => (
+            <Button key={p} variant="outline" onClick={() => client.signIn.social({ provider: p, callbackURL: "/sites" })}>
+              Continue with {NAMES[p]}
+            </Button>
+          ))}
+        </div>
+      )}
+      {providers.length > 0 && passwordLogin && <Separator />}
       {passwordLogin && (
-        <form className="row" onSubmit={submit}>
-          <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" minLength={8} required /></label>
-          <button className="primary" value="in">Sign in</button>
-          <button value="up">Create account</button>
+        <form onSubmit={submit}>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <Input id="email" name="email" type="email" autoComplete="email" required />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <Input id="password" name="password" type="password" autoComplete="current-password" minLength={8} required />
+            </Field>
+            <Field orientation="horizontal" className="flex-wrap">
+              <Button type="submit" value="in">Sign in</Button>
+              <Button type="submit" variant="outline" value="up">Create account</Button>
+            </Field>
+          </FieldGroup>
         </form>
       )}
-      <p className="error" role="alert">{error}</p>
-    </>
+      {error && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+    </div>
   );
 }

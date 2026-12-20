@@ -1,6 +1,6 @@
 # Discern
 
-Open-source, cookieless website analytics. Next.js and Postgres. See [PLAN.md](PLAN.md) for what comes next.
+Open-source, cookieless website analytics. Next.js, shadcn/ui, and Postgres. See [PLAN.md](PLAN.md) for what comes next.
 
 **Works now:** add websites, one-script tracker, pageviews, visitors, sessions, engaged time, bounce rate, date ranges
 with comparison, pages, sources, channels (including AI assistants), campaigns, locations, devices, agent setup prompt.
