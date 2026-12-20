@@ -9,6 +9,16 @@ export async function ownedSite(query: Query, siteId: string, userId: string) {
   return rows[0];
 }
 
+export async function installStatus(query: Query, siteId: string) {
+  const { rows: [row] } = await query(
+    `select (select max(ts) from event where site_id = $1) as last_event_at,
+            (select count(*) from event where site_id = $1 and type = 'pageview'
+             and ts >= now() - interval '24 hours') as pageviews`,
+    [siteId],
+  );
+  return { lastEventAt: row.last_event_at?.toISOString() ?? null, pageviewsLast24h: Number(row.pageviews) };
+}
+
 export async function realtime(query: Query, siteId: string) {
   const { rows } = await query(
     `with activity as (

@@ -19,7 +19,7 @@ From its public home, docs, pricing, sitemap and changelog pages. The live demo 
 | Realtime | Visitors active in the last five minutes and their latest pages | 2 (implemented) |
 | Custom events | Named event counts by date range | 2 (implemented) |
 | Export and API | CSV export; read-only Stats API (counts, pageviews, visitors, sessions, traffic, signups, revenue) with keys and rate limits | 2 |
-| AI apps | MCP keys, agent setup prompts, integration skills | 1-2 |
+| AI apps | MCP keys, agent setup prompts, integration skills | 1-2 (implemented) |
 | Visitors | Latest 100 anonymous visitors, journey per visitor | 3 |
 | Performance | Web Vitals, before/after each deploy | 3 |
 | GitHub | Deployment markers on the chart | 3 |
@@ -51,7 +51,7 @@ A daily cron deletes events past retention. Summary tables come later.
 1. `llms.txt` and Markdown docs. (phase 1)
 2. "Copy setup prompt" button with the site ID and framework steps. (phase 1)
 3. A `SKILL.md` in the repo so coding agents know how to install. (phase 1)
-4. MCP server: `create_site`, `get_snippet`, `verify_install`, `get_stats`. The agent creates the site, edits the code, checks that events arrive, and later answers "why did traffic drop?" using the user's own model, so we pay no LLM cost. (phase 2)
+4. Streamable HTTP MCP server with per-user keys: `list_sites`, `create_site`, `get_install_instructions`, `verify_install`, and `get_stats`. The agent registers the site, installs the tracker, checks for events, and reads analytics. (phase 2, implemented)
 
 ## Ideas beyond Talvess
 - Alert when tracking stops or traffic spikes.
@@ -62,6 +62,6 @@ A daily cron deletes events past retention. Summary tables come later.
 
 ## Phases
 1. Sign in, add site, tracker, core metrics, breakdowns, AI channel, install checker, agent setup.
-2. Realtime and custom events (implemented). CSV, Stats API, MCP server and share links remain.
+2. Realtime, custom events, and MCP server (implemented). CSV, Stats API, and share links remain.
 3. Web Vitals, deploy markers, visitors, signups, funnels.
 4. Revenue, imports, crawlers, billing and hosted cloud.

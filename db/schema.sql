@@ -53,3 +53,14 @@ create table if not exists visitor_presence (
 );
 
 create index if not exists visitor_presence_expiry on visitor_presence (last_seen);
+
+create table if not exists mcp_key (
+  id text primary key,
+  user_id text not null references "user"(id) on delete cascade,
+  secret_hash text not null unique,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  window_requests integer not null default 0
+);
+
+create index if not exists mcp_key_user on mcp_key (user_id);

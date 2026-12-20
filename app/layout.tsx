@@ -19,6 +19,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <Link href="/sites" className={buttonVariants({ variant: "ghost" })}>
                 Websites
               </Link>
+              <Link href="/settings" className={buttonVariants({ variant: "ghost" })}>
+                Settings
+              </Link>
             </nav>
           </div>
         </header>

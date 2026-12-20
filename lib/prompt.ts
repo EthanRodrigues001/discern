@@ -1,3 +1,7 @@
+export function discernOrigin() {
+  return new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000").origin;
+}
+
 export const snippet = (app: string, siteId: string) =>
   `<script defer src="${app}/script.js" data-website-id="${siteId}"></script>`;
 
