@@ -1,0 +1,28 @@
+:root { color-scheme: light dark; --bg: light-dark(#fbfaf7, #111311); --card: light-dark(#fff, #1a1d1a);
+  --fg: light-dark(#1b1f1b, #e8ebe6); --muted: light-dark(#5d665d, #9aa39a); --line: light-dark(#e4e2da, #2c302c);
+  --accent: light-dark(#1f6f4a, #5fc794); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+a { color: inherit; }
+header, main { max-width: 960px; margin: 0 auto; padding: 16px 20px; }
+header { display: flex; gap: 20px; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; margin-right: auto; text-decoration: none; }
+h1 { font-size: 26px; line-height: 1.2; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; min-width: 0; text-decoration: none; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.metrics { display: flex; flex-wrap: wrap; gap: 28px; }
+.metrics strong { display: block; font-size: 24px; }
+nav, form.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 16px; }
+nav a, button, .button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: var(--card);
+  color: inherit; font: inherit; cursor: pointer; text-decoration: none; }
+nav a[aria-current="page"], button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+input { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+label { display: grid; gap: 2px; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; }
+td { padding: 4px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+td:last-child { text-align: right; white-space: nowrap; padding-left: 12px; }
+pre { overflow-x: auto; white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 13px; }
+svg.chart { width: 100%; height: 200px; display: block; }
+.error { color: light-dark(#a12626, #ff8a8a); }

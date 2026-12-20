@@ -1,0 +1,15 @@
+# Discern
+
+Open-source, cookieless website analytics.
+
+## Install on a website
+1. The website owner signs in to their Discern instance and adds the site's exact origin (for example https://example.com).
+2. The dashboard gives a website ID, a snippet and a ready-made prompt for coding agents.
+3. Add once, in the shared <head> of every page:
+   <script defer src="https://YOUR_DISCERN_HOST/script.js" data-website-id="YOUR_WEBSITE_ID"></script>
+4. Route changes in single-page apps are tracked automatically.
+5. With a Content-Security-Policy, allow the Discern origin in script-src and connect-src.
+
+## Notes
+- Events from any origin other than the registered one are rejected. www and non-www are different origins.
+- The tracker stores a random visitor ID in localStorage and a session ID in sessionStorage. No cookies.
